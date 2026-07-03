@@ -1,0 +1,12 @@
+{
+  "name": "d2gearoptimizer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Roster-wide gear/resistance/breakpoint advisor for offline Diablo II Resurrected: Reign of the Warlock saves",
+  "scripts": {
+    "dump": "node spike/m0-dump.js"
+  },
+  "dependencies": {
+    "@dschu012/d2s": "github:dgartner/d2s#rotw-v105"
+  }
+}

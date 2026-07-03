@@ -1,0 +1,61 @@
+diff --git a/src/d2/skills.ts b/src/d2/skills.ts
+index 0ffee29..8d89555 100644
+--- a/src/d2/skills.ts
++++ b/src/d2/skills.ts
+@@ -45,5 +45,6 @@ const SkillOffset: ISkillOffset = {
+   Paladin: 96,
+   Barbarian: 126,
+   Druid: 221,
+-  Assassin: 251,
++  Assassin: 251,
++  Warlock: 373,
+ };
+diff --git a/src/d2/stash.ts b/src/d2/stash.ts
+index 75e246e..83dd2ce 100644
+--- a/src/d2/stash.ts
++++ b/src/d2/stash.ts
+@@ -26,11 +26,21 @@ export async function read(
+     let pageCount = 0;
+     while (reader.offset < reader.bits.length) {
+       pageCount++;
++      const sectorStart = reader.offset;
+       await readStashHeader(stash, reader);
+       const saveVersion = version || parseInt(stash.version);
+       if (!constants) {
+         constants = getConstantData(saveVersion);
+       }
++      // RotW adds non-item sectors (e.g. the currency tab) that have no JM
++      // item list; skip them wholesale using the sector size from the header.
++      const bodyStart = reader.offset;
++      const marker = reader.ReadString(2);
++      reader.SeekBit(bodyStart);
++      if (marker !== "JM" && stash.sectorSize) {
++        reader.SeekBit(sectorStart + stash.sectorSize * 8);
++        continue;
++      }
+       await readStashPart(stash, reader, saveVersion, constants);
+     }
+     stash.pageCount = pageCount;
+@@ -54,7 +64,7 @@ async function readStashHeader(stash: types.IStash, reader: BitReader) {
+       stash.hardcore = reader.ReadUInt32() == 0;
+       stash.version = reader.ReadUInt32().toString();
+       stash.sharedGold = reader.ReadUInt32();
+-      reader.ReadUInt32(); // size of the sector
++      stash.sectorSize = reader.ReadUInt32();
+       reader.SkipBytes(44); // empty
+       break;
+     // LoD
+diff --git a/src/d2/types.ts b/src/d2/types.ts
+index eb1491c..6101da8 100644
+--- a/src/d2/types.ts
++++ b/src/d2/types.ts
+@@ -419,7 +419,8 @@ export interface IStash {
+   version: string;
+   type: EStashType;
+   pageCount: number;
+-  sharedGold: number;
++  sharedGold: number;
++  sectorSize?: number;
+   hardcore: boolean;
+   pages: IStashPage[];
+ }

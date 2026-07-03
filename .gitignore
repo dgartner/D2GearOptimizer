@@ -1,0 +1,8 @@
+# Real save files — public repo, never commit these
+samples/
+
+node_modules/
+dist/
+*.log
+*.out
+.claude/settings.local.json
